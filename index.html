@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Surprise: Selamat Hari Lahir Ibu</title>
+<style>
+  /* BASIC LAYOUT */
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: linear-gradient(135deg,#fff0f5 0%, #ffd6e8 50%, #ffeedd 100%);
+    font-family: "Poppins", system-ui, Arial, sans-serif;
+    overflow:hidden;
+  }
+
+  .wrap{
+    text-align:center;
+    z-index:5;
+    pointer-events:auto;
+  }
+
+  .title{
+    font-size:2.2rem;
+    color:#ff3b7a;
+    text-shadow:0 6px 18px rgba(255,75,140,0.12);
+    opacity:0;
+    transform:translateY(20px);
+  }
+
+  .sub{
+    margin-top:10px;
+    color:#333;
+    opacity:0;
+    transform:translateY(20px);
+  }
+
+  /* Button */
+  #startBtn{
+    margin-top:20px;
+    background:#ff4f81;
+    color:#fff;
+    border:none;
+    padding:12px 22px;
+    border-radius:999px;
+    cursor:pointer;
+    font-size:1rem;
+    box-shadow:0 6px 18px rgba(255,75,140,0.18);
+    transition:transform .18s ease;
+  }
+  #startBtn:active{transform:scale(.98)}
+
+  /* Heart center (made using two circles and a rotated square) */
+  .heart-wrap{
+    position:relative;
+    width:180px;
+    height:160px;
+    margin:24px auto 0;
+    transform:scale(0);
+  }
+  .heart{
+    position:absolute;
+    left:50%;
+    top:50%;
+    width:100px;
+    height:100px;
+    transform: translate(-50%,-50%) rotate(-45deg);
+    background:#ff4f81;
+    border-radius:20px 20px 0 0;
+    box-shadow:0 10px 30px rgba(255,75,140,0.25);
+  }
+  .heart:before, .heart:after{
+    content:"";
+    position:absolute;
+    width:100px;height:100px;
+    background:#ff4f81;
+    border-radius:50%;
+  }
+  .heart:before{ top:-50px; left:0; }
+  .heart:after{ left:50px; top:0; }
+
+  /* CONFETTI pieces (created dynamically) */
+  .confetti {
+    position:fixed;
+    width:10px;
+    height:14px;
+    opacity:0.95;
+    z-index:3;
+    pointer-events:none;
+    will-change: transform, top, left;
+  }
+
+  /* small entrance animation classes for text and heart */
+  .enter {
+    animation: enterAnim .7s forwards cubic-bezier(.2,.9,.2,1);
+  }
+  @keyframes enterAnim {
+    to{ opacity:1; transform:translateY(0) scale(1); }
+    from{ opacity:0; transform:translateY(20px) scale(.98); }
+  }
+</style>
+</head>
+<body>
+  <canvas id="bgCanvas"></canvas>
+
+  <div class="wrap" id="ui">
+    <div class="title" id="title">Selamat Hari Lahir Ibu ❤️</div>
+    <div class="sub" id="sub">Terima kasih sebab selalu sayang dan kuat untuk keluarga kita.</div>
+
+    <div class="heart-wrap" id="heartWrap">
+      <div class="heart"></div>
+    </div>
+
+    <button id="startBtn">🎁 Start Surprise</button>
+  </div>
+
+<script>
+/* ===========================
+   Basic checks + helpers
+   =========================== */
+const startBtn = document.getElementById('startBtn');
+const title = document.getElementById('title');
+const sub = document.getElementById('sub');
+const heartWrap = document.getElementById('heartWrap');
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ================
+   Background subtle moving gradient (animated)
+   ================ */
+let t = 0;
+function bgAnimate() {
+  t += 0.005;
+  // create moving radial-like gradient
+  const g = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+  const offset = Math.sin(t) * 0.25;
+  g.addColorStop(0, '#fff0f5');
+  g.addColorStop(0.5 + offset, '#ffd6e8');
+  g.addColorStop(1, '#ffeedd');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  requestAnimationFrame(bgAnimate);
+}
+bgAnimate();
+
+/* ================
+   Confetti generator
+   ================ */
+function spawnConfetti(count = 120) {
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti';
+    // size
+    const w = 6 + Math.random()*12;
+    const h = 8 + Math.random()*16;
+    el.style.width = w + 'px';
+    el.style.height = h + 'px';
+    // color
+    el.style.background = `hsl(${Math.random()*360}, 85%, 65%)`;
+    // start position
+    el.style.left = (Math.random()*100) + 'vw';
+    el.style.top = '-10vh';
+    // rotation and animation params stored on dataset
+    const velY = 1.5 + Math.random()*4;
+    const velX = (Math.random()-0.5) * 2.5;
+    const rot = Math.random()*360;
+    el.dataset.vx = velX;
+    el.dataset.vy = velY;
+    el.dataset.rot = rot;
+    el.style.transform = `rotate(${rot}deg)`;
+    document.body.appendChild(el);
+
+    // animate via JS for better control
+    let life = 0;
+    const id = setInterval(() => {
+      life++;
+      const top = parseFloat(el.style.top);
+      const left = parseFloat(el.style.left);
+      el.style.top = (top + velY + Math.sin(life/10)*0.7) + 'px';
+      el.style.left = (left + velX + Math.cos(life/8)*0.5) + 'px';
+      el.style.transform = `rotate(${rot + life*6}deg)`;
+      if (top > innerHeight + 50) {
+        clearInterval(id);
+        el.remove();
+      }
+    }, 16);
+  }
+}
+
+/* ================
+   Heart pop + text sequence
+   ================ */
+function playSequence() {
+  // reveal title then subtitle, then heart pop, then confetti
+  title.classList.add('enter');
+  setTimeout(() => sub.classList.add('enter'), 700);
+  setTimeout(() => {
+    // scale heart in
+    heartWrap.style.transition = 'transform .6s cubic-bezier(.2,.9,.2,1)';
+    heartWrap.style.transform = 'scale(1)';
+    // add subtle pulse
+    heartWrap.animate([
+      { transform: 'scale(1)' },
+      { transform: 'scale(1.06)' },
+      { transform: 'scale(1)' }
+    ], { duration: 900, iterations: 1, easing: 'ease-out' });
+  }, 1600);
+
+  // confetti after heart
+  setTimeout(() => spawnConfetti(160), 2300);
+
+  // hide button
+  startBtn.style.opacity = 0;
+  setTimeout(()=> startBtn.style.display = 'none', 700);
+}
+
+/* ================
+   Auto-start if user clicks or we call it
+   ================ */
+startBtn.addEventListener('click', playSequence);
+
+/* Optional: auto-start after small delay (if you want immediate auto play) */
+// setTimeout(() => { playSequence(); startBtn.style.display='none'; }, 700);
+
+// small accessibility: pressing Enter also starts
+window.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && startBtn.style.display !== 'none') {
+    e.preventDefault();
+    playSequence();
+  }
+});
+</script>
+</body>
+</html>
